@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Scratchpad</string>
+    <string name="bubble_activity_label">Floating Scratchpad</string>
+    <string name="bubble_channel_name">Floating Scratchpad Bubble</string>
+    <string name="bubble_channel_description">Keeps your distraction-free scratchpad docked as a floating App Bubble over any app.</string>
+    <string name="tile_label">Scratchpad</string>
+</resources>

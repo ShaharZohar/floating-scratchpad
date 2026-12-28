@@ -1,67 +1,105 @@
 package com.shahar.floatingscratchpad
 
+import android.Manifest
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.shahar.floatingscratchpad.ui.home.HomeViewModel
+import com.shahar.floatingscratchpad.bubbles.BubbleNotificationManager
+import com.shahar.floatingscratchpad.ui.scratchpad.ScratchpadScreen
+import com.shahar.floatingscratchpad.ui.scratchpad.ScratchpadViewModel
 import com.shahar.floatingscratchpad.ui.theme.FloatingScratchpadTheme
 
 class MainActivity : ComponentActivity() {
+    private var bubblesAllowed by mutableStateOf(true)
+    private var pendingPreviewSnippet: String = ""
+
+    private val notificationPermissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            if (granted) {
+                launchFloatingBubble(pendingPreviewSnippet)
+            }
+            refreshBubbleStatus()
+        }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        BubbleNotificationManager.ensureChannel(this)
+        refreshBubbleStatus()
+
         setContent {
             FloatingScratchpadTheme {
-                HomeScreen()
+                val viewModel: ScratchpadViewModel =
+                    viewModel(factory = ScratchpadViewModel.factory(applicationContext))
+                ScratchpadScreen(
+                    viewModel = viewModel,
+                    isBubbleMode = false,
+                    bubblesAllowed = bubblesAllowed,
+                    onFloatBubbleClick = {
+                        requestAndLaunchBubble(viewModel.uiState.value.persistedText)
+                    },
+                    onNewNoteBubbleClick = {
+                        if (
+                            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                            !BubbleNotificationManager.hasNotificationPermission(this)
+                        ) {
+                            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        } else {
+                            val created = BubbleNotificationManager.createNewFloatingNoteBubble(this)
+                            if (created) {
+                                moveTaskToBack(true)
+                            } else {
+                                BubbleNotificationManager.openBubbleSettings(this)
+                            }
+                        }
+                    },
+                    onOpenBubbleSettings = {
+                        BubbleNotificationManager.openBubbleSettings(this)
+                    },
+                )
             }
         }
     }
-}
 
-@Composable
-fun HomeScreen(viewModel: HomeViewModel = viewModel()) {
-    val state by viewModel.uiState.collectAsState()
+    override fun onResume() {
+        super.onResume()
+        refreshBubbleStatus()
+    }
 
-    Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
-            horizontalAlignment = Alignment.CenterHorizontally
+    private fun refreshBubbleStatus() {
+        bubblesAllowed = BubbleNotificationManager.areBubblesAllowed(this)
+    }
+
+    private fun requestAndLaunchBubble(previewSnippet: String) {
+        pendingPreviewSnippet = previewSnippet
+        if (
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            !BubbleNotificationManager.hasNotificationPermission(this)
         ) {
-            Text(
-                text = "FloatingScratchpad",
-                style = MaterialTheme.typography.headlineMedium
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            return
+        }
+        launchFloatingBubble(previewSnippet)
+    }
+
+    private fun launchFloatingBubble(previewSnippet: String) {
+        val posted =
+            BubbleNotificationManager.showBubble(
+                context = this,
+                autoExpand = true,
+                previewSnippet = previewSnippet,
             )
-            Text(
-                text = "Counter: ${state.count}",
-                style = MaterialTheme.typography.bodyLarge
-            )
-            Button(
-                onClick = {
-                    viewModel.increment()
-                }
-            ) {
-                Text("Increment")
-            }
+        if (posted) {
+            moveTaskToBack(true)
+        } else {
+            BubbleNotificationManager.openBubbleSettings(this)
         }
     }
 }
