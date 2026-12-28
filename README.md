@@ -19,3 +19,7 @@ An ultra-fast, offline-first, distraction-free Android notepad designed for jott
 JAVA_HOME=/opt/homebrew/Cellar/openjdk@17/17.0.20/libexec/openjdk.jdk/Contents/Home \
   ./gradlew ktlintCheck testDebugUnitTest assembleDebug --no-daemon
 ```
+
+## License
+
+Copyright (c) 2026 Shahar Zohar — Licensed under the **MIT License**. See [LICENSE](LICENSE) for details.
