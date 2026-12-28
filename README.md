@@ -4,9 +4,9 @@ An ultra-fast, offline-first, distraction-free Android notepad designed for jott
 
 ## Screenshots
 
-| Rich-Text Editor & Checklists | Floating App Bubble | Adaptive App Icon |
-| :---: | :---: | :---: |
-| ![Main Editor Demo](docs/screenshots/main-editor-demo.png) | ![Floating Bubble Demo](docs/screenshots/floating-bubble-demo.png) | ![App Icon Preview](docs/screenshots/app-icon-preview.png) |
+| Rich-Text Editor & Checklists | Floating App Bubble |
+| :---: | :---: |
+| ![Main Editor Demo](docs/screenshots/main-editor-demo.png) | ![Floating Bubble Demo](docs/screenshots/floating-bubble-demo.png) |
 
 ## Features
 - **Always-Reachable Bubble (Android 17 App Bubbles)**: Embedded `BubbleActivity` + `BubbleNotificationManager` (long-lived `ShortcutInfoCompat` + `NotificationCompat.BubbleMetadata`) + `ScratchpadTileService` Quick Settings tile to keep floating scratchpad notes docked on the edge of your screen over any browser, call, or video. Tap the in-app **`+`** button to spawn additional independent floating note bubbles.
